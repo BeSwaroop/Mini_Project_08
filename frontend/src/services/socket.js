@@ -23,7 +23,7 @@ export function getRealtimeSocket() {
   sharedSocket = io(window.location.origin, {
     path: '/socket.io',
     auth: { token },
-    transports: ['websocket', 'polling'],
+    transports: ['websocket'],
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,

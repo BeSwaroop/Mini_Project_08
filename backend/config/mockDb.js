@@ -4,12 +4,12 @@ const defaultPasswordHash = bcrypt.hashSync('password123', 10);
 
 export const mockData = {
   users: [
-    { id: 1, email: 'admin@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Dr. S. K. Transport Admin', phone: '9845012345', role: 'admin', created_at: new Date() },
-    { id: 2, email: 'driver.ramesh@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Ramesh Patil', phone: '9448123456', role: 'driver', created_at: new Date() },
-    { id: 3, email: 'driver.manjunath@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Manjunath Belagavi', phone: '9448123457', role: 'driver', created_at: new Date() },
-    { id: 4, email: '02fe24bcs001@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Aarav Kulkarni', phone: '9845112233', role: 'student', created_at: new Date() },
-    { id: 5, email: '02fe24bcs019@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Swaroop Hegde', phone: '9845998877', role: 'student', created_at: new Date() },
-    { id: 6, email: '02fe24bcs045@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Ananya Rao', phone: '9845667788', role: 'student', created_at: new Date() },
+    { id: 1, email: 'admin@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Dr. S. K. Transport Admin', phone: '9845012345', role: 'admin', account_status: 'active', must_change_password: false, created_at: new Date() },
+    { id: 2, email: 'driver.ramesh@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Ramesh Patil', phone: '9448123456', role: 'driver', account_status: 'active', must_change_password: false, created_at: new Date() },
+    { id: 3, email: 'driver.manjunath@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Manjunath Belagavi', phone: '9448123457', role: 'driver', account_status: 'active', must_change_password: false, created_at: new Date() },
+    { id: 4, email: '02fe24bcs001@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Aarav Kulkarni', phone: '9845112233', role: 'student', account_status: 'active', must_change_password: false, created_at: new Date() },
+    { id: 5, email: '02fe24bcs019@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Swaroop Hegde', phone: '9845998877', role: 'student', account_status: 'active', must_change_password: false, created_at: new Date() },
+    { id: 6, email: '02fe24bcs045@kletech.ac.in', password_hash: defaultPasswordHash, full_name: 'Ananya Rao', phone: '9845667788', role: 'student', account_status: 'active', must_change_password: false, created_at: new Date() },
   ],
   student_profiles: [
     { id: 1, user_id: 4, usn: '02FE24BCS001', department: 'Computer Science and Engineering', semester: 4, gender: 'male', default_pickup_stop_id: 1, default_pickup_stop: 'Indal Main Gate (R1)' },
@@ -17,8 +17,8 @@ export const mockData = {
     { id: 3, user_id: 6, usn: '02FE24BCS045', department: 'Computer Science and Engineering', semester: 4, gender: 'female', default_pickup_stop_id: 9, default_pickup_stop: 'Mahantesh Nagar Circle (R3)' },
   ],
   drivers: [
-    { id: 1, user_id: 2, license_number: 'KA-22-DL-2015-0018', contact_number: '9448123456', experience_years: 8, status: 'available', assigned_route_id: 1, assigned_bus_id: 1, is_active: true },
-    { id: 2, user_id: 3, license_number: 'KA-22-DL-2012-0094', contact_number: '9448123457', experience_years: 12, status: 'available', assigned_route_id: 2, assigned_bus_id: 2, is_active: true },
+    { id: 1, user_id: 2, driver_code: 'DRV-01', license_number: 'KA-22-DL-2015-0018', contact_number: '9448123456', experience_years: 8, status: 'available', assigned_route_id: 1, assigned_bus_id: 1, is_active: true },
+    { id: 2, user_id: 3, driver_code: 'DRV-02', license_number: 'KA-22-DL-2012-0094', contact_number: '9448123457', experience_years: 12, status: 'available', assigned_route_id: 2, assigned_bus_id: 2, is_active: true },
   ],
   buses: [
     { id: 1, bus_number: 'BUS-01', registration_number: 'KA-22-F-1011', total_seats: 52, female_seats: 20, male_seats: 32, status: 'active', created_at: new Date() },
@@ -634,7 +634,7 @@ export function executeMockQuery(sql, params = []) {
 
 function executeMockQuerySprint1(s, params) {
   // Users auth lookup by email
-  if (s.includes('from users where email = ?')) {
+  if (s.includes('from users where email = ?') || s.includes('from users where lower(email) = ?')) {
     const email = params[0]?.toLowerCase();
     const match = mockData.users.filter((u) => u.email.toLowerCase() === email);
     return [match];
@@ -646,6 +646,15 @@ function executeMockQuerySprint1(s, params) {
     const sp = mockData.student_profiles.find((p) => p.usn === usn);
     if (!sp) return [[]];
     const u = mockData.users.find((u) => u.id === sp.user_id);
+    return [u ? [u] : []];
+  }
+
+  // Users lookup by driver_code
+  if (s.includes('join drivers d on u.id = d.user_id') && s.includes('upper(d.driver_code) = ?')) {
+    const code = params[0]?.toUpperCase();
+    const drv = mockData.drivers.find((d) => d.driver_code?.toUpperCase() === code);
+    if (!drv) return [[]];
+    const u = mockData.users.find((u) => u.id === drv.user_id);
     return [u ? [u] : []];
   }
 

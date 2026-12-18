@@ -89,13 +89,17 @@ app.use((err, req, res, next) => {
 const httpServer = http.createServer(app);
 initSocketServer(httpServer);
 
-// Start Server & Test DB Connectivity
-httpServer.listen(PORT, async () => {
-  console.log(`\n======================================================`);
-  console.log(`  KLE Technological University — Bus Booking API Server`);
-  console.log(`  Dr. M. S. Sheshgiri Campus, Belagavi`);
-  console.log(`======================================================`);
-  console.log(`[API] Server + Socket.IO running on http://localhost:${PORT}`);
-  await testConnection();
-  console.log(`======================================================\n`);
-});
+// Start local HTTP server when running directly (Vercel Fluid Compute uses default export)
+if (!process.env.VERCEL) {
+  httpServer.listen(PORT, async () => {
+    console.log(`\n======================================================`);
+    console.log(`  KLE Technological University — Bus Booking API Server`);
+    console.log(`  Dr. M. S. Sheshgiri Campus, Belagavi`);
+    console.log(`======================================================`);
+    console.log(`[API] Server + Socket.IO running on http://localhost:${PORT}`);
+    await testConnection();
+    console.log(`======================================================\n`);
+  });
+}
+
+export default httpServer;

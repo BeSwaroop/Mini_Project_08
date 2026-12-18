@@ -17,19 +17,36 @@ const poolConfig = {
   waitForConnections: true,
   connectionLimit: 25,
   queueLimit: 0,
-  connectTimeout: 5000, // 5s timeout for reliable XAMPP MySQL handshake
+  connectTimeout: 5000, // 5s timeout for reliable XAMPP / Cloud MySQL handshake
   enableKeepAlive: true,
   keepAliveInitialDelay: 0,
+  ...(process.env.DB_SSL === 'true'
+    ? {
+        ssl: {
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+        },
+      }
+    : {}),
 };
 
 const pool = mysql.createPool(poolConfig);
 const isProduction = process.env.NODE_ENV === 'production';
+const isLocalDbHost =
+  !process.env.DB_HOST ||
+  ['127.0.0.1', 'localhost', '::1'].includes(process.env.DB_HOST.trim().toLowerCase());
+const skipLocalProbeOnVercel = Boolean(process.env.VERCEL && isLocalDbHost);
+const shouldFailClosedOnDbDown =
+  isProduction && !isLocalDbHost && process.env.ALLOW_MOCK_DB !== 'true';
 let isMySQLConnected = false;
 let lastCheckTime = 0;
 let initPromise = null;
 
 // Test connectivity on initial load
 export async function testConnection() {
+  if (skipLocalProbeOnVercel) {
+    isMySQLConnected = false;
+    return false;
+  }
   try {
     const connection = await pool.getConnection();
     console.log(`[DB SUCCESS] Connected to XAMPP MySQL (${poolConfig.host}:${poolConfig.port}/${poolConfig.database})`);
@@ -49,6 +66,7 @@ initPromise = testConnection().catch(() => {});
 
 // Check if MySQL came online in the background (at most once every 30s)
 async function probeMySQLIfOffline() {
+  if (skipLocalProbeOnVercel) return;
   const now = Date.now();
   if (now - lastCheckTime < 3000) return;
   lastCheckTime = now;
@@ -90,8 +108,8 @@ const db = {
           err.code === 'ENOTFOUND'
         ) {
           isMySQLConnected = false;
-          if (isProduction) {
-            const dbErr = new Error('XAMPP MySQL database service is temporarily unavailable.');
+          if (shouldFailClosedOnDbDown) {
+            const dbErr = new Error('MySQL database service is temporarily unavailable.');
             dbErr.status = 503;
             throw dbErr;
           }
@@ -105,12 +123,12 @@ const db = {
       if (isMySQLConnected) {
         return await pool.query(sql, params);
       }
-      if (isProduction) {
-        const dbErr = new Error('XAMPP MySQL database service is unavailable.');
+      if (shouldFailClosedOnDbDown) {
+        const dbErr = new Error('MySQL database service is unavailable.');
         dbErr.status = 503;
         throw dbErr;
       }
-      // Immediately serve from in-memory records in dev mode when MySQL is stopped
+      // Immediately serve from in-memory records when MySQL is unavailable or unconfigured
       return executeMockQuery(sql, params);
     }
   },
@@ -124,8 +142,8 @@ const db = {
         return await pool.getConnection();
       } catch (err) {
         isMySQLConnected = false;
-        if (isProduction) {
-          const dbErr = new Error('XAMPP MySQL database service is unavailable.');
+        if (shouldFailClosedOnDbDown) {
+          const dbErr = new Error('MySQL database service is unavailable.');
           dbErr.status = 503;
           throw dbErr;
         }
@@ -136,8 +154,8 @@ const db = {
       if (isMySQLConnected) {
         return await pool.getConnection();
       }
-      if (isProduction) {
-        const dbErr = new Error('XAMPP MySQL database service is unavailable.');
+      if (shouldFailClosedOnDbDown) {
+        const dbErr = new Error('MySQL database service is unavailable.');
         dbErr.status = 503;
         throw dbErr;
       }
