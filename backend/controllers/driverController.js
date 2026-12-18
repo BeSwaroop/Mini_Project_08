@@ -316,7 +316,7 @@ export async function getTripStopWisePassengerCounts(req, res) {
          s.stop_name,
          s.landmark,
          COUNT(b.id) AS confirmed_passenger_count,
-         GROUP_CONCAT(CONCAT(u.full_name, ' (', COALESCE(sp.usn, 'FACULTY'), ')') SEPARATOR ', ') AS passenger_summary
+         GROUP_CONCAT(CASE WHEN b.id IS NOT NULL THEN CONCAT(u.full_name, ' (', COALESCE(sp.usn, 'FACULTY'), ')') END SEPARATOR ', ') AS passenger_summary
        FROM route_stops rs
        JOIN stops s ON rs.stop_id = s.id
        JOIN bus_trips bt ON rs.route_id = bt.route_id
@@ -1247,21 +1247,21 @@ export async function updateTransportPolicies(req, res) {
 
     if (allow_stop_skipping !== undefined) {
       await pool.query(
-        'UPDATE transport_policies SET policy_value = ? WHERE policy_key = "allow_stop_skipping"',
+        "UPDATE transport_policies SET policy_value = ? WHERE policy_key = 'allow_stop_skipping'",
         [String(allow_stop_skipping)]
       );
     }
 
     if (booking_cutoff_minutes !== undefined) {
       await pool.query(
-        'UPDATE transport_policies SET policy_value = ? WHERE policy_key = "booking_cutoff_minutes"',
+        "UPDATE transport_policies SET policy_value = ? WHERE policy_key = 'booking_cutoff_minutes'",
         [String(booking_cutoff_minutes)]
       );
     }
 
     if (require_admin_approval_for_skipping !== undefined) {
       await pool.query(
-        'UPDATE transport_policies SET policy_value = ? WHERE policy_key = "require_admin_approval_for_skipping"',
+        "UPDATE transport_policies SET policy_value = ? WHERE policy_key = 'require_admin_approval_for_skipping'",
         [String(require_admin_approval_for_skipping)]
       );
     }

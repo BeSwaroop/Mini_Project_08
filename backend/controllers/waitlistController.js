@@ -77,7 +77,7 @@ export async function joinWaitlist(req, res) {
     // 3. Fetch current active waitlist items for this trip, date, and category to calculate FIFO position
     const [currentQueueRows] = await pool.query(
       `SELECT * FROM waitlists 
-       WHERE trip_id = ? AND travel_date = ? AND category = ? AND status = "waiting"
+       WHERE trip_id = ? AND travel_date = ? AND category = ? AND status = 'waiting'
        ORDER BY priority DESC, created_at ASC`,
       [trip_id, normDate, category]
     );
@@ -91,7 +91,7 @@ export async function joinWaitlist(req, res) {
     // 4. Persist waitlist entry into MySQL
     const [insertResult] = await pool.query(
       `INSERT INTO waitlists (user_id, student_id, trip_id, pickup_stop_id, travel_date, journey_direction, category, position, priority, is_urgent, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, FALSE, "waiting")`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, FALSE, 'waiting')`,
       [userId, student?.id || null, trip_id, effectivePickupStopId, normDate, journey_direction, category, newPosition]
     );
 
@@ -194,7 +194,7 @@ export async function cancelWaitlist(req, res) {
       return res.status(404).json({ success: false, message: 'Waitlist entry not found.' });
     }
 
-    await pool.query('UPDATE waitlists SET status = "cancelled" WHERE id = ?', [id]);
+    await pool.query("UPDATE waitlists SET status = 'cancelled' WHERE id = ?", [id]);
     emitWaitlistCommitted('WAITLIST_CANCELLED', { waitlist_id: Number(id), user_id: userId, trip_id: existing[0].trip_id });
 
     return res.status(200).json({
@@ -227,7 +227,7 @@ export async function getAllWaitlists(req, res) {
        LEFT JOIN users u_direct ON w.user_id = u_direct.id
        JOIN bus_trips bt ON w.trip_id = bt.id
        JOIN routes r ON bt.route_id = r.id
-       WHERE w.status = "waiting"
+       WHERE w.status = 'waiting'
        ORDER BY w.priority DESC, w.created_at ASC`
     );
 

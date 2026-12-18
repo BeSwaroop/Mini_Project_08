@@ -400,7 +400,7 @@ export class ConcurrentSlotAllocationEngine {
                   [user.id, student ? student.id : null, tripId, trip.route_id, effectivePickupStopId, travelDate, journeyDirection, verifiedCategory]
                 );
               } catch (insertErr) {
-                if (insertErr.code === 'ER_DUP_ENTRY') {
+                if (insertErr.code === 'ER_DUP_ENTRY' || insertErr.code === '23505') {
                   const conflictErr = new Error(
                     `You already hold a confirmed booking for ${travelDate} in the ${journeyDirection.replace('_', ' ')} direction.`
                   );

@@ -26,9 +26,9 @@ export async function getTimetable(req, res) {
     }
 
     if (day_type === 'saturday') {
-      query += ' AND (bt.operating_days LIKE "%Saturday%" OR bt.operating_days LIKE "%Sat%")';
+      query += " AND (bt.operating_days LIKE '%Saturday%' OR bt.operating_days LIKE '%Sat%')";
     } else if (day_type === 'weekday') {
-      query += ' AND bt.operating_days != "Saturday Only"';
+      query += " AND bt.operating_days != 'Saturday Only'";
     }
 
     query += ' ORDER BY bt.departure_time ASC, bt.trip_code ASC';

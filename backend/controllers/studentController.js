@@ -443,7 +443,7 @@ export async function resolveStudentConflict(req, res) {
     try {
       await conn.rollback();
     } catch {}
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (error.code === 'ER_DUP_ENTRY' || error.code === '23505') {
       return res.status(409).json({
         success: false,
         message: 'Duplicate SRN or email constraint prevented reconciliation.',

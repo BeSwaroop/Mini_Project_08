@@ -99,7 +99,7 @@ export class IdempotencyManager {
         [idempotencyKey, userId, hash, expiresAt]
       );
     } catch (err) {
-      if (err.code !== 'ER_DUP_ENTRY') {
+      if (err.code !== 'ER_DUP_ENTRY' && err.code !== '23505') {
         console.warn('[OS IDEMPOTENCY INSERT NOTICE]', err.message);
       }
     }

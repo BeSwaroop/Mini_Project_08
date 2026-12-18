@@ -74,7 +74,7 @@ async function setupTestTrip({
   malePreBooked = 0,
 }) {
   // Check or create test bus
-  let [buses] = await db.query('SELECT id FROM buses WHERE bus_number = "TEST-BUS-01"');
+  let [buses] = await db.query("SELECT id FROM buses WHERE bus_number = 'TEST-BUS-01'");
   let busId = buses[0]?.id;
 
   if (!busId) {
@@ -143,14 +143,14 @@ export async function runConcurrencyTests() {
   console.log('======================================================\n');
 
   // Hermetically clean up previous simulation data
-  const [simTrips] = await db.query('SELECT id FROM bus_trips WHERE trip_code LIKE "SIM_TEST_%"');
+  const [simTrips] = await db.query("SELECT id FROM bus_trips WHERE trip_code LIKE 'SIM_TEST_%'");
   const simTripIds = simTrips.map((t) => t.id);
   if (simTripIds.length > 0) {
     await db.query('DELETE FROM bookings WHERE trip_id IN (?)', [simTripIds]);
     await db.query('DELETE FROM waitlists WHERE trip_id IN (?)', [simTripIds]);
     await db.query('DELETE FROM trip_availability WHERE trip_id IN (?)', [simTripIds]);
   }
-  await db.query('DELETE FROM idempotency_keys WHERE idempotency_key LIKE "IDEMP_KEY_%"');
+  await db.query("DELETE FROM idempotency_keys WHERE idempotency_key LIKE 'IDEMP_KEY_%'");
 
   const students = await ensureTestStudents(50);
 

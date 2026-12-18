@@ -225,7 +225,7 @@ export async function firstLoginSetup(req, res) {
 
     const user = rows[0];
 
-    if (user.account_status === 'inactive' || (user.role === 'driver' && user.driver_is_active === 0)) {
+    if (user.account_status === 'inactive' || (user.role === 'driver' && (user.driver_is_active === 0 || user.driver_is_active === false))) {
       return res.status(403).json({
         success: false,
         message: 'Your account is inactive. Contact Campus Transport Administration.',

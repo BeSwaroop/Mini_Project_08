@@ -126,7 +126,7 @@ export class WaitlistPromoter {
               promotedCandidate = candidateEntry;
               break;
             } catch (dupErr) {
-              if (dupErr.code === 'ER_DUP_ENTRY') {
+              if (dupErr.code === 'ER_DUP_ENTRY' || dupErr.code === '23505') {
                 await conn.query(`UPDATE waitlists SET status = 'cancelled' WHERE id = ?`, [candidateEntry.id]);
                 continue;
               }
