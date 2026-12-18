@@ -86,8 +86,22 @@ app.use((err, req, res, next) => {
   });
 });
 
+function normalizeVercelUrl(req) {
+  if (!req?.url) return;
+  const qIndex = req.url.indexOf('?');
+  if (qIndex === -1) return;
+  const params = new URLSearchParams(req.url.slice(qIndex + 1));
+  const origPath = params.get('__vercel_orig_path');
+  if (!origPath) return;
+  params.delete('__vercel_orig_path');
+  const rest = params.toString();
+  req.url = origPath + (rest ? `?${rest}` : '');
+}
+
 const httpServer = http.createServer(app);
 initSocketServer(httpServer);
+httpServer.prependListener('request', normalizeVercelUrl);
+httpServer.prependListener('upgrade', normalizeVercelUrl);
 
 // Start local HTTP server when running directly (Vercel Fluid Compute uses default export)
 if (!process.env.VERCEL) {
